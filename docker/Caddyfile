@@ -1,0 +1,30 @@
+{
+	auto_https off
+	admin off
+	frankenphp
+	order php_server before file_server
+}
+
+:8080 {
+	root * /app/public
+	encode zstd br gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Blokiraj pristup skrivenim fajlovima
+	@hidden path */.*
+	respond @hidden 404
+
+	# Health endpoint bez access log šuma
+	@health path /up
+	handle @health {
+		php_server
+	}
+
+	php_server
+}

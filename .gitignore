@@ -1,0 +1,61 @@
+# Environment & secrets (dozvoli samo *.example šablone)
+.env
+.env.*
+!.env.example
+!.env.dev.example
+/auth.json
+*.key
+*.pem
+*.crt
+*.p12
+
+# SQLite baze, WAL/SHM i backup fajlovi
+/database/*.sqlite
+/database/*.sqlite-wal
+/database/*.sqlite-shm
+/database/*.sqlite-journal
+/data/
+backup-*.sqlite*
+*.sql.gz
+
+# Dependencies & build output
+/vendor/
+/node_modules/
+/public/build/
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+
+# Laravel runtime & logs
+/storage/*.key
+/storage/pail
+/storage/logs/*
+!/storage/logs/.gitignore
+/storage/framework/cache/data/*
+!/storage/framework/cache/data/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/bootstrap/cache/*.php
+!/bootstrap/cache/.gitignore
+*.log
+
+# Testing & IDE
+.phpunit.result.cache
+/.phpunit.cache
+_ide_helper.php
+.phpactor.json
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vscode
+/.zed
+Homestead.json
+Homestead.yaml
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

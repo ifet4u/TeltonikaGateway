@@ -1,0 +1,82 @@
+name: teltonika-gateway
+
+x-common: &common
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: teltonika-gateway:latest
+  env_file:
+    - .env
+  environment: &common-env
+    APP_ENV: ${APP_ENV:-production}
+    APP_DEBUG: ${APP_DEBUG:-false}
+    LOG_CHANNEL: ${LOG_CHANNEL:-stack}
+    LOG_STACK: ${LOG_STACK:-stderr,daily}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    DB_CONNECTION: sqlite
+    DB_DATABASE: /var/lib/teltonika-gateway/database.sqlite
+    CACHE_STORE: database
+    SESSION_DRIVER: database
+    QUEUE_CONNECTION: database
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  volumes:
+    # SQLite baza + WAL/SHM fajlovi moraju živeti u istom deljenom folderu (volume)
+    - gateway_db:/var/lib/teltonika-gateway
+    - gateway_logs:/app/storage/logs
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *common
+    container_name: teltonika-gateway-app
+    environment:
+      <<: *common-env
+      RUN_MIGRATIONS: "1"
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/up >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    mem_limit: 256m
+
+  # Tačno 1 worker proces — RUT240 ima 1 CPU jezgro i 58 MB RAM-a!
+  worker:
+    <<: *common
+    container_name: teltonika-gateway-worker
+    command:
+      - php
+      - artisan
+      - queue:work
+      - --queue=${TELTONIKA_QUEUE:-teltonika-sms}
+      - --tries=3
+      - --timeout=30
+      - --sleep=2
+      - --max-time=3600
+    depends_on:
+      app:
+        condition: service_healthy
+    stop_signal: SIGTERM
+    stop_grace_period: 35s
+    mem_limit: 128m
+
+  scheduler:
+    <<: *common
+    container_name: teltonika-gateway-scheduler
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+    stop_signal: SIGTERM
+    stop_grace_period: 15s
+    mem_limit: 128m
+
+volumes:
+  gateway_db:
+  gateway_logs:
